@@ -120,8 +120,11 @@ h1 { margin: 7px 0 3px; font: 600 25px var(--display); letter-spacing: -.8px; co
 .view-button.active { color: #90d9ce; background: #203535; }
 .view-button svg, .fullscreen-button svg { width: 13px; height: 13px; stroke: currentColor; stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; }
 .view-button:hover, .fullscreen-button:hover { color: #c1e7de; }
+.road-labels-button { height: 26px; padding: 0 8px; border: 1px solid #293843; background: #0f1821; color: #7b8b96; border-radius: 3px; font: 8px var(--mono); letter-spacing: .45px; }
+.road-labels-button:hover, .road-labels-button[aria-pressed="true"] { color: #90d9ce; border-color: #3a695f; background: #162823; }
 .fullscreen-button { width: 26px; height: 26px; border: 1px solid #293843; background: #0f1821; }
 .scene-container { height: clamp(410px, 42vw, 560px); position: relative; overflow: hidden; background: #64777d; }
+.scene-container:not(.show-road-labels) .label-road-lane { display: none; }
 #scene-canvas, #scene-canvas canvas { display: block; width: 100%; height: 100%; }
 #scene-canvas { position: absolute; inset: 0; }
 .scene-vignette { pointer-events: none; position: absolute; inset: 0; background: linear-gradient(90deg,rgba(13,23,30,.1),transparent 25%,transparent 72%,rgba(13,23,30,.08)), linear-gradient(0deg,rgba(12,21,28,.1),transparent 28%,transparent 70%,rgba(12,21,28,.06)); }
@@ -192,8 +195,11 @@ h1 { margin: 7px 0 3px; font: 600 25px var(--display); letter-spacing: -.8px; co
 .assign-task-button:hover:not(:disabled) { background: #20463c; border-color: #4a8874; }
 .assign-task-button > span { font-size: 14px; line-height: 10px; }
 .assign-task-button:disabled { opacity: .46; cursor: not-allowed; }
-.fleet-row { display: grid; grid-template-columns: 22px minmax(82px, .75fr) minmax(80px, 1.35fr) minmax(50px, auto); align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid #202b34; }
+.fleet-row { display: grid; grid-template-columns: 22px minmax(82px, .75fr) minmax(80px, 1.35fr) minmax(50px, auto); align-items: center; gap: 8px; padding: 7px 4px; border-top: 1px solid #202b34; border-radius: 3px; transition: background .15s; }
 .fleet-row:last-child { border-bottom: 1px solid #202b34; }
+.fleet-row.is-active { cursor: pointer; }
+.fleet-row.is-active:hover { background: #16232e; }
+.fleet-row.is-followed { background: #172b28; box-shadow: inset 2px 0 0 #66d8d0; }
 .fleet-row.is-active .fleet-vehicle-icon { color: #edd28e; background: #342f23; }
 .fleet-row .fleet-progress i { display: block; }
 .fleet-row .fleet-progress { white-space: nowrap; }

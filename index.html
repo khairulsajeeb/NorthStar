@@ -160,6 +160,7 @@
                   <button class="view-button" data-view="top" aria-label="Top view" title="Top view"><svg viewBox="0 0 20 20" fill="none"><path d="M10 3v14m0-14L6.5 6.5M10 3l3.5 3.5M3 10h14"/></svg></button>
                   <button class="view-button" data-view="side" aria-label="Dock view" title="Dock view"><svg viewBox="0 0 20 20" fill="none"><path d="M3 14.5h14M5 14.5V8l5-3 5 3v6.5M7.5 8.5h5"/></svg></button>
                 </div>
+                <button class="road-labels-button" id="road-labels-button" type="button" aria-pressed="false" title="Toggle road lane labels">ROAD IDs</button>
                 <button class="fullscreen-button" id="fullscreen-button" aria-label="Toggle fullscreen" title="Fullscreen"><svg viewBox="0 0 20 20" fill="none"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m10-4v4h-4"/></svg></button>
               </div>
             </div>
@@ -169,9 +170,9 @@
               <div class="scene-vignette"></div>
               <div class="scene-label label-cranes" data-anchor="-20,9,-15.5"><span class="label-line"></span><span>QUAY CRANES</span><b>02</b></div>
               <div class="scene-label label-yard" data-anchor="0,4,8"><span class="label-line"></span><span>CONTAINER YARDS</span><b>04 BLOCKS</b></div>
-              <div class="scene-label label-agvs" data-anchor="58,32,30"><span class="label-line"></span><span>AUTONOMOUS FLEET</span><b id="scene-agv-count">08</b></div>
-              <div class="scene-label label-shed" data-anchor="58,25,30"><span class="label-line"></span><span>AGV SHED</span><b>08 BAYS</b></div>
-              <div class="scene-label label-lane" data-anchor="56,2,12"><span class="label-line"></span><span>TERMINAL PARK</span></div>
+              <div class="scene-label label-agvs" data-anchor="63,32,30"><span class="label-line"></span><span>AUTONOMOUS FLEET</span><b id="scene-agv-count">08</b></div>
+              <div class="scene-label label-shed" data-anchor="63,25,30"><span class="label-line"></span><span>AGV SHED</span><b>08 BAYS</b></div>
+              <div class="scene-label label-lane" data-anchor="64,2,12"><span class="label-line"></span><span>TERMINAL PARK</span></div>
               <div class="lane-labels" id="lane-labels" aria-hidden="true"></div>
               <div class="container-pick-banner" id="container-pick-banner" hidden><span>01</span><span>Click a highlighted crane container to choose it</span><button type="button" id="cancel-container-pick">Cancel</button></div>
               <div class="mission-banner" id="mission-banner" hidden><i></i><span id="mission-banner-text">AGV task active</span><button class="follow-agv-button" id="follow-agv-button" type="button" hidden>◎ Follow AGV</button></div>

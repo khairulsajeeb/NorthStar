@@ -40,6 +40,8 @@ const roadLanes = {
   shedRoadEastboundPassing: 41.2,
   shedRoadWestbound: 47.5,
   shedRoadWestboundPassing: 49.8,
+  eastSpineNorthbound: 49.1,
+  eastSpineSouthbound: 50.9,
 };
 const roadRows = {
   transfer: -6.95,
@@ -47,15 +49,17 @@ const roadRows = {
   shed: 45.5,
 };
 const crossAisleStartX = -55;
-const northAisleEndX = 46.5;
-const shedAccessEndX = 69;
-const roadGridColumns = [-51, ...yardGapXs];
+const northAisleEndX = 52.2;
+const shedAccessEndX = 75;
+const eastSpineX = 50;
+const eastSpineWidth = 4.4;
+const roadGridColumns = [-51, ...yardGapXs, eastSpineX];
 const roadGridRows = [
   { id: "transfer", z: roadRows.transfer },
   { id: "north", z: roadRows.north },
   { id: "shed", z: roadRows.shed },
 ];
-const shedOffsetX = 15;
+const shedOffsetX = 20;
 const shedOffsetZ = -5;
 const containerFootprints = [];
 const containerRoot = document.getElementById("scene-container");
@@ -191,19 +195,19 @@ function addDashedLaneDivider(axis, fixed, start, end) {
 }
 
 function addTerminalPark() {
-  const centerX = 56;
+  const centerX = 62;
   const centerZ = 12;
   box(scene, "terminal-park-lawn", [centerX, 0.015, centerZ], [8, 0.06, 14], mats.parkGrass, false, false);
   box(scene, "terminal-park-path", [centerX, 0.06, centerZ], [1.1, 0.04, 12], mats.parkPath, false, false);
   for (const [x, z, width, depth] of [
     [centerX, 5, 8, 0.08],
     [centerX, 19, 8, 0.08],
-    [52, centerZ, 0.08, 14],
-    [60, centerZ, 0.08, 14],
+    [centerX - 4, centerZ, 0.08, 14],
+    [centerX + 4, centerZ, 0.08, 14],
   ]) {
     box(scene, "terminal-park-border", [x, 0.07, z], [width, 0.035, depth], mats.roadLine, false, false);
   }
-  for (const [x, z] of [[53.2, 6.5], [58.8, 6.5], [53.2, 17.5], [58.8, 17.5]]) {
+  for (const [x, z] of [[59.2, 6.5], [64.8, 6.5], [59.2, 17.5], [64.8, 17.5]]) {
     cylinder(scene, "terminal-park-tree-trunk", [x, 0.65, z], 0.12, 1.3, mats.parkWood);
     const canopy = new THREE.Mesh(sphereGeometry, mats.parkFoliage);
     canopy.name = "terminal-park-tree-canopy";
@@ -212,7 +216,7 @@ function addTerminalPark() {
     canopy.castShadow = true;
     scene.add(canopy);
   }
-  for (const x of [54.5, 57.5]) {
+  for (const x of [60.5, 63.5]) {
     box(scene, "terminal-park-bench-seat", [x, 0.42, centerZ], [1.4, 0.14, 0.42], mats.parkWood);
     for (const dx of [-0.5, 0.5]) {
       box(scene, "terminal-park-bench-leg", [x + dx, 0.22, centerZ], [0.09, 0.4, 0.09], mats.darkSteel);
@@ -220,15 +224,97 @@ function addTerminalPark() {
   }
 }
 
+const harborRipples = [];
+const harborBeacons = [];
+const yardCranes = [];
+const shedBayIndicators = [];
+
+function createControlTower() {
+  const tower = new THREE.Group();
+  tower.name = "terminal-control-tower";
+  tower.position.set(62, 0, -2.5);
+  box(tower, "tower-base", [0, 1.2, 0], [5.4, 2.4, 4.6], mats.concreteLight);
+  box(tower, "tower-shaft", [0, 5.2, 0], [2.6, 5.8, 2.4], mats.darkSteel);
+  box(tower, "tower-deck", [0, 8.6, 0], [4.4, 1.5, 3.8], mats.steel);
+  box(tower, "tower-glass", [0, 8.75, 0], [4.5, 0.85, 3.9], mats.glass, false);
+  box(tower, "tower-roof", [0, 9.55, 0], [4.8, 0.28, 4.2], mats.darkSteel);
+  cylinder(tower, "tower-mast", [0, 11.2, 0], 0.08, 3.1, mats.steel);
+  const beacon = new THREE.Mesh(sphereGeometry, mats.light);
+  beacon.position.set(0, 12.85, 0);
+  beacon.scale.set(0.24, 0.24, 0.24);
+  tower.add(beacon);
+  harborBeacons.push(beacon);
+  scene.add(tower);
+}
+
+function createGatehouse() {
+  const gate = new THREE.Group();
+  gate.name = "terminal-gatehouse";
+  gate.position.set(-51, 0, 48.5);
+  box(gate, "gate-canopy", [0, 4.2, 0], [13.5, 0.45, 3.4], mats.steel);
+  for (const x of [-6.2, 0, 6.2]) {
+    box(gate, "gate-pillar", [x, 2.1, 0], [0.45, 4.2, 0.55], mats.darkSteel);
+  }
+  box(gate, "gate-booth", [-3.1, 1.4, 0], [1.6, 2.8, 2.1], mats.concreteLight);
+  box(gate, "gate-booth-glass", [-3.1, 1.85, 1.07], [1.1, 0.7, 0.04], mats.glass, false);
+  box(gate, "gate-sign", [0, 4.8, 1.6], [6.4, 0.7, 0.16], mats.darkSteel);
+  scene.add(gate);
+}
+
+function createYardCranes() {
+  const gantrySpecs = [
+    { name: "ASC-01", centerX: -14.5, span: 39, baseZ: 7.5, range: 6.5, speed: 0.45, phase: 0 },
+    { name: "ASC-02", centerX: 27.5, span: 39, baseZ: 9.5, range: 6.5, speed: 0.38, phase: Math.PI * 0.7 },
+  ];
+  for (const spec of gantrySpecs) {
+    const gantry = new THREE.Group();
+    gantry.name = spec.name;
+    const halfSpan = spec.span * 0.5;
+    for (const x of [-halfSpan, halfSpan]) {
+      box(gantry, "asc-leg", [x, 3.3, -1.2], [0.42, 6.6, 0.42], mats.steel);
+      box(gantry, "asc-leg", [x, 3.3, 1.2], [0.42, 6.6, 0.42], mats.steel);
+      box(gantry, "asc-sill", [x, 0.32, 0], [0.65, 0.55, 3.2], mats.darkSteel);
+    }
+    box(gantry, "asc-bridge-front", [0, 6.75, -1.2], [spec.span + 1.2, 0.52, 0.45], mats.craneYellow);
+    box(gantry, "asc-bridge-back", [0, 6.75, 1.2], [spec.span + 1.2, 0.52, 0.45], mats.craneYellow);
+    const trolley = new THREE.Group();
+    box(trolley, "asc-trolley", [0, 7.05, 0], [2.4, 0.34, 2.9], mats.darkSteel);
+    box(trolley, "asc-spreader", [0, 5.2, 0], [1.6, 0.18, 2.2], mats.craneYellow);
+    for (const dx of [-0.65, 0.65]) {
+      for (const dz of [-0.9, 0.9]) {
+        box(trolley, "asc-cable", [dx, 6.1, dz], [0.035, 1.8, 0.035], mats.black);
+      }
+    }
+    gantry.add(trolley);
+    gantry.position.set(spec.centerX, 0, spec.baseZ);
+    scene.add(gantry);
+    yardCranes.push({ group: gantry, trolley, ...spec });
+  }
+}
+
 function addGround() {
-  box(scene, "terminal-apron", [0, -0.38, 7], [140, 0.7, 80], mats.concrete, false);
-  box(scene, "quay-apron", [0, -0.2, -16.1], [120, 0.42, 5], mats.concreteLight, false);
-  box(scene, "waterfront-edge", [0, -0.13, -18.7], [120, 0.42, 0.3], mats.darkSteel, false);
-  box(scene, "harbor-water", [0, -0.58, -31], [120, 0.25, 23], mats.water, false, false);
-  for (let i = -50; i < 52; i += 3) {
+  box(scene, "terminal-apron", [2, -0.38, 7], [156, 0.7, 86], mats.concrete, false);
+  box(scene, "quay-apron", [0, -0.2, -16.1], [144, 0.42, 5], mats.concreteLight, false);
+  box(scene, "waterfront-edge", [0, -0.13, -18.7], [144, 0.42, 0.3], mats.darkSteel, false);
+  box(scene, "harbor-water", [0, -0.58, -31], [144, 0.25, 24], mats.water, false, false);
+  for (let i = -58; i < 60; i += 3) {
     const ripple = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.025, 0.035), mat(0x547176, 0.35));
-    ripple.position.set(i + (i % 2), -0.43, -22 - ((i * 3) % 12));
+    const baseX = i + (i % 2);
+    ripple.position.set(baseX, -0.43, -22 - ((Math.abs(i) * 3) % 12));
+    harborRipples.push({ mesh: ripple, baseX, phase: i * 0.4 });
     scene.add(ripple);
+  }
+  for (const [bx, bz] of [[-42, -23.5], [42, -23.5]]) {
+    const buoy = new THREE.Group();
+    buoy.position.set(bx, -0.35, bz);
+    cylinder(buoy, "buoy-body", [0, 0.25, 0], 0.38, 0.5, mats.craneYellow);
+    cylinder(buoy, "buoy-mast", [0, 0.7, 0], 0.06, 0.5, mats.darkSteel);
+    const beacon = new THREE.Mesh(sphereGeometry, mats.light);
+    beacon.position.set(0, 1.0, 0);
+    beacon.scale.set(0.16, 0.16, 0.16);
+    buoy.add(beacon);
+    harborBeacons.push(beacon);
+    scene.add(buoy);
   }
 
   box(scene, "yard-west-spine", [-51, -0.03, 13], [12, 0.12, 68], mats.road, false);
@@ -238,7 +324,7 @@ function addGround() {
   const shedAccessLength = shedAccessEndX - crossAisleStartX;
   box(scene, "quay-transfer-road", [crossAisleCenterX, -0.025, roadRows.transfer], [crossAisleLength, 0.1, 10.1], mats.road, false);
   box(scene, "yard-north-aisle", [crossAisleCenterX, -0.025, roadRows.north], [crossAisleLength, 0.1, 12], mats.road, false);
-  box(scene, "shed-access-road", [shedAccessCenterX, -0.025, roadRows.shed], [shedAccessLength, 0.1, 10], mats.road, false);
+  box(scene, "shed-access-road", [shedAccessCenterX, -0.025, roadRows.shed], [shedAccessLength, 0.1, 12], mats.road, false);
 
   for (const x of [-57, -45]) {
     box(scene, "yard-spine-marker", [x, 0.035, 13], [0.08, 0.025, 66], mats.roadLine, false, false);
@@ -246,7 +332,7 @@ function addGround() {
   for (const [z, x, width] of [
     [-12, crossAisleCenterX, crossAisleLength], [-1.9, crossAisleCenterX, crossAisleLength],
     [23.5, crossAisleCenterX, crossAisleLength], [35.5, crossAisleCenterX, crossAisleLength],
-    [40.5, shedAccessCenterX, shedAccessLength], [50.5, shedAccessCenterX, shedAccessLength],
+    [39.5, shedAccessCenterX, shedAccessLength], [51.5, shedAccessCenterX, shedAccessLength],
   ]) {
     box(scene, "yard-cross-aisle-marker", [x, 0.035, z], [width, 0.025, 0.08], mats.roadLine, false, false);
   }
@@ -255,7 +341,7 @@ function addGround() {
   for (const z of [26.35, roadRows.north, 32.65]) addDashedLaneDivider("x", z, crossAisleStartX, northAisleEndX);
   for (const z of [42.35, roadRows.shed, 48.65]) addDashedLaneDivider("x", z, crossAisleStartX, shedAccessEndX);
   const gapRoadStartZ = roadRows.transfer + 5.05;
-  const gapRoadEndZ = roadRows.shed - 5;
+  const gapRoadEndZ = roadRows.shed - 6;
   for (const x of yardGapXs) {
     const gapRoadLength = gapRoadEndZ - gapRoadStartZ;
     const gapRoadCenterZ = (gapRoadStartZ + gapRoadEndZ) * 0.5;
@@ -264,6 +350,15 @@ function addGround() {
     for (const side of [-1, 1]) {
       box(scene, "yard-gap-road-edge", [x + side * 2.05, 0.035, gapRoadCenterZ], [0.07, 0.025, gapRoadLength], mats.roadLine, false, false);
     }
+  }
+  const eastRoadStartZ = roadRows.transfer + 5.05;
+  const eastRoadEndZ = roadRows.shed - 6;
+  const eastRoadLength = eastRoadEndZ - eastRoadStartZ;
+  const eastRoadCenterZ = (eastRoadStartZ + eastRoadEndZ) * 0.5;
+  box(scene, "east-spine-road", [eastSpineX, -0.025, eastRoadCenterZ], [eastSpineWidth, 0.1, eastRoadLength], mats.road, false);
+  addDashedLaneDivider("z", eastSpineX, eastRoadStartZ + 0.1, eastRoadEndZ - 0.1);
+  for (const side of [-1, 1]) {
+    box(scene, "east-spine-edge", [eastSpineX + side * (eastSpineWidth * 0.5 - 0.05), 0.035, eastRoadCenterZ], [0.07, 0.025, eastRoadLength], mats.roadLine, false, false);
   }
   const shedCenterX = 43 + shedOffsetX;
   const shedSouthEdgeZ = 40.5 + shedOffsetZ;
@@ -304,7 +399,10 @@ function addGround() {
   }
 
   addTerminalPark();
-  const grid = new THREE.GridHelper(140, 70, 0x344040, 0x404b49);
+  createControlTower();
+  createGatehouse();
+  createYardCranes();
+  const grid = new THREE.GridHelper(156, 78, 0x344040, 0x404b49);
   grid.position.y = 0.012;
   grid.material.transparent = true;
   grid.material.opacity = 0.14;
@@ -347,6 +445,11 @@ function createShip() {
   box(ship, "vessel-deck", [-0.1, 1.27, 0], [47, 0.13, 4.7], mat(0x3c514f));
   box(ship, "vessel-bridge", [-22.4, 2.15, 0], [2, 1.8, 3], mat(0x61736a));
   box(ship, "vessel-bridge-window", [-22.4, 2.35, 1.52], [1.25, 0.48, 0.045], mats.glass, false);
+  box(ship, "vessel-funnel", [-24.1, 2.4, 0], [0.9, 1.4, 1.1], mats.craneYellow);
+  cylinder(ship, "vessel-radar-mast", [-22.4, 3.55, 0], 0.07, 1.1, mats.steel);
+  for (const bx of [-22, 0, 22]) {
+    line(scene, [[bx, 0.3, -16], [bx - 1.3, 1.25, -28.6]], mats.darkSteel, 0.025);
+  }
   for (let x = -19; x <= 19; x += 5) {
     box(ship, "vessel-stack-base", [x, 1.95, 0.3], [4.7, 1.2, 3.6], mats.container[(x + 25) % mats.container.length]);
     if (x % 2 !== 0) box(ship, "vessel-stack-upper", [x, 3.15, 0.3], [4.7, 1.2, 3.6], mats.container[(x + 27) % mats.container.length]);
@@ -531,6 +634,8 @@ function createShed(bays) {
     box(shed, "shed-bay-divider", [bay.x + 1.9, 0.11, bay.z], [0.055, 0.025, 3.4], mats.roadLine, false, false);
     const exitDirection = bay.z < 35 ? -1 : 1;
     box(shed, "shed-bay-stop", [bay.x, 0.11, bay.z - exitDirection * 1.7], [3.8, 0.025, 0.055], mats.roadLine, false, false);
+    const led = box(shed, "shed-bay-led", [bay.x, 5.85, bay.z], [0.45, 0.1, 0.16], mat(0x65d8b0), false, false);
+    shedBayIndicators.push(led);
   }
   box(shed, "charging-station", [52.2 + shedOffsetX, 0.65, 38], [1.2, 1.3, 0.7], mats.darkSteel);
   box(shed, "charging-station-indicator", [52.2 + shedOffsetX, 0.75, 37.63], [0.5, 0.14, 0.035], mats.agvGreen, false);
@@ -701,8 +806,8 @@ let followDampingWasEnabled = null;
 const followCameraOffset = new THREE.Vector3(16, 11, -22);
 const maxSimulatedObstacles = 12;
 const obstacleSlowdownDistance = 14;
-const obstacleAvoidanceDistance = 12;
-const avoidanceSpeedFactor = 0.65;
+const obstacleAvoidanceDistance = 14;
+const avoidanceSpeedFactor = 0.95;
 const obstacleBrakingDeceleration = 3.2;
 const agvPassingSpeedMargin = 1.5;
 const maxAgvPassingSpeedFactor = 1.25;
@@ -823,6 +928,9 @@ function getHorizontalRoadLane(rowId, direction) {
 function getVerticalRoadLane(x, direction) {
   const gapX = yardGapXs.find((candidate) => Math.abs(candidate - x) < 0.001);
   if (gapX !== undefined) return gapX + (direction > 0 ? -yardGapLaneOffset : yardGapLaneOffset);
+  if (Math.abs(x - eastSpineX) < 0.001) {
+    return direction > 0 ? roadLanes.eastSpineNorthbound : roadLanes.eastSpineSouthbound;
+  }
   if (Math.abs(x + 51) < 0.001) {
     return direction > 0 ? roadLanes.westSpineNorthbound : roadLanes.westSpineSouthbound;
   }
@@ -1102,10 +1210,21 @@ function getRoadCorridor(segment) {
       id: "shed-road",
       axis: "z",
       center: roadRows.shed,
-      halfWidth: 5,
+      halfWidth: 6,
       laneGroups: [
         [roadLanes.shedRoadEastbound, roadLanes.shedRoadEastboundPassing],
         [roadLanes.shedRoadWestbound, roadLanes.shedRoadWestboundPassing],
+      ],
+    };
+  }
+  if (isAlongZ && Math.abs(midpointX - eastSpineX) <= eastSpineWidth * 0.5) {
+    return {
+      id: "east-spine",
+      axis: "x",
+      center: eastSpineX,
+      halfWidth: eastSpineWidth * 0.5,
+      laneGroups: [
+        [roadLanes.eastSpineNorthbound, roadLanes.eastSpineSouthbound],
       ],
     };
   }
@@ -1117,7 +1236,9 @@ function getRoadCorridor(segment) {
         axis: "x",
         center: gapX,
         halfWidth: yardGapRoadWidth * 0.5,
-        laneGroups: [],
+        laneGroups: [
+          [gapX - yardGapLaneOffset, gapX + yardGapLaneOffset],
+        ],
       };
     }
   }
@@ -1250,6 +1371,34 @@ function findObstacleAhead(mission) {
   return closest;
 }
 
+function createSwerveAvoidanceRoute(mission, endDistance, lateral, returnToLane) {
+  const startDistance = mission.distance;
+  const totalSpan = Math.max(0.1, endDistance - startDistance);
+  const changeLength = Math.min(3.4, totalSpan * (returnToLane ? 0.35 : 0.6));
+  const smoothstep = (value) => {
+    const clamped = THREE.MathUtils.clamp(value, 0, 1);
+    return clamped * clamped * (3 - 2 * clamped);
+  };
+  const route = new THREE.Curve();
+  route.getPoint = (t, target) => {
+    const distance = THREE.MathUtils.lerp(startDistance, endDistance, t);
+    let laneFactor;
+    if (!returnToLane) {
+      laneFactor = smoothstep((distance - startDistance) / changeLength);
+    } else if (distance - startDistance < changeLength) {
+      laneFactor = smoothstep((distance - startDistance) / changeLength);
+    } else if (endDistance - distance < changeLength) {
+      laneFactor = smoothstep((endDistance - distance) / changeLength);
+    } else {
+      laneFactor = 1;
+    }
+    const position = routePositionAtDistance(mission.route, mission.routeLength, distance)
+      .addScaledVector(lateral, laneFactor);
+    return target ? target.copy(position) : position;
+  };
+  return route;
+}
+
 function beginAgvAvoidance(mission, candidate) {
   const { obstacle, segment, aheadDistance } = candidate;
   const corridor = getRoadCorridor(segment);
@@ -1261,65 +1410,57 @@ function beginAgvAvoidance(mission, candidate) {
   const { currentLane, targetLane } = lanePair;
 
   const laneChangeOffset = targetLane - currentLane;
-  const estimatedDetourLength = Math.abs(laneChangeOffset) * 4;
   const obstacleSpeedAlongRoute = obstacle.velocity
     ? obstacle.velocity.dot(segment.direction)
     : 0;
-  const avoidanceSpeed = obstacle.isAgv
-    ? Math.max(
-      mission.agv.speed * avoidanceSpeedFactor,
-      Math.min(
-        mission.agv.speed * maxAgvPassingSpeedFactor,
-        obstacleSpeedAlongRoute + agvPassingSpeedMargin,
-      ),
-    )
-    : mission.agv.speed * avoidanceSpeedFactor;
+  const avoidanceSpeed = Math.max(
+    mission.agv.speed * avoidanceSpeedFactor,
+    Math.min(
+      mission.agv.speed * maxAgvPassingSpeedFactor,
+      Math.max(mission.agv.speed, obstacleSpeedAlongRoute + 3.5),
+    ),
+  );
   const relativeSpeed = avoidanceSpeed - obstacleSpeedAlongRoute;
-  if (relativeSpeed <= 0) return false;
+  if (relativeSpeed <= 0.2) return false;
+
   const agvHalfLength = mission.agv.cargo?.visible ? 1.75 : 1.25;
-  const clearance = candidate.alongHalfExtent + agvHalfLength + 1.4;
-  const resumeAheadDistance = obstacle.isAgv
-    ? (aheadDistance + clearance) * avoidanceSpeed / relativeSpeed
-    : (
-      aheadDistance
-      + obstacleSpeedAlongRoute * estimatedDetourLength / avoidanceSpeed
-      + clearance
-    ) * avoidanceSpeed / relativeSpeed;
-  const resumeDistance = mission.distance + resumeAheadDistance;
-  if (!Number.isFinite(resumeDistance) || resumeDistance < mission.distance + 4) return false;
+  const clearance = candidate.alongHalfExtent + agvHalfLength + 2.2;
+  const timeToPass = (aheadDistance + clearance) / relativeSpeed;
+  const passDistance = Math.max(6, timeToPass * avoidanceSpeed + 2.5);
+  const remainingInSegment = segment.endDistance - mission.distance;
+  if (remainingInSegment < 4.5) return false;
 
   const lateral = corridor.axis === "x"
     ? new THREE.Vector3(laneChangeOffset, 0, 0)
     : new THREE.Vector3(0, 0, laneChangeOffset);
-  const laneChangeFits = resumeDistance <= segment.endDistance - 1.5;
-  const laneChangeEndDistance = segment.endDistance;
-  const detourRoute = laneChangeFits
-    ? createLaneChangeRoute(mission, laneChangeEndDistance, lateral)
-    : null;
-  const detourLength = detourRoute?.getLength() ?? 0;
-  let avoidanceRoute = detourRoute
-    && isLaneChangeClear(mission, detourRoute, detourLength, corridor, avoidanceSpeed)
-    ? detourRoute
-    : null;
-  let avoidanceLength = detourLength;
-  let avoidanceResumeDistance = laneChangeEndDistance;
+
+  const canReturnInSegment = passDistance + 1.5 <= remainingInSegment;
+  const endDistance = canReturnInSegment
+    ? mission.distance + passDistance
+    : segment.endDistance;
+
+  const detourRoute = createSwerveAvoidanceRoute(mission, endDistance, lateral, canReturnInSegment);
+  const detourLength = detourRoute.getLength();
+  if (!isLaneChangeClear(mission, detourRoute, detourLength, corridor, avoidanceSpeed)) {
+    return false;
+  }
+
   let continuationPoints = null;
-  if (avoidanceRoute) {
+  if (!canReturnInSegment) {
     const remainingRoutePoints = mission.routePoints.slice(segment.routePointIndex + 1);
     if (remainingRoutePoints.length) {
       continuationPoints = [
-        routePositionAtDistance(mission.route, mission.routeLength, laneChangeEndDistance)
-          .add(lateral),
+        routePositionAtDistance(mission.route, mission.routeLength, endDistance).add(lateral),
         ...remainingRoutePoints,
       ];
     }
   }
-  if (!avoidanceRoute) return false;
+
   mission.avoidance = {
-    route: avoidanceRoute,
-    length: avoidanceLength,
+    route: detourRoute,
+    length: detourLength,
     distance: 0,
-    resumeDistance: avoidanceResumeDistance,
+    resumeDistance: endDistance,
     speed: avoidanceSpeed,
     continuationPoints,
   };
@@ -1633,10 +1774,79 @@ function destinationMarker(x, z) {
   return marker;
 }
 
+function getShortestRouteToCrane(agv, crane) {
+  const cranePickup = new THREE.Vector3(crane.group.position.x, 0, -7.5);
+  const shedRow = agv.shedExitZ === roadLanes.northAisleEastbound ? "north" : "shed";
+  const points = createShortestRoadRoute(agv.shedPosition, cranePickup, shedRow, "transfer");
+  const { length } = createRectilinearRoute(points);
+  return { points, length };
+}
+
+function findBestAgvForCrane(crane) {
+  const readyAgvs = agvs.filter((candidate) => !candidate.mission);
+  if (!readyAgvs.length) return null;
+  if (!crane) return { agv: readyAgvs[0], routeLength: 0 };
+  let best = null;
+  for (const agv of readyAgvs) {
+    const { length } = getShortestRouteToCrane(agv, crane);
+    if (!best || length < best.routeLength) {
+      best = { agv, routeLength: length };
+    }
+  }
+  return best;
+}
+
+let routePreviewMesh = null;
+function clearRoutePreview() {
+  if (!routePreviewMesh) return;
+  scene.remove(routePreviewMesh);
+  routePreviewMesh.geometry.dispose();
+  routePreviewMesh.material.dispose();
+  routePreviewMesh = null;
+}
+
+function updateRoutePreview(crane, lane) {
+  clearRoutePreview();
+  const best = findBestAgvForCrane(crane);
+  if (!best || !crane) return null;
+  const cranePickup = new THREE.Vector3(crane.group.position.x, 0, -7.5);
+  const toCrane = getShortestRouteToCrane(best.agv, crane);
+  const laneX = laneCenters[lane] ?? laneCenters[0];
+  const delivery = new THREE.Vector3(laneX, 0, 21);
+  const toLanePoints = createShortestRoadRoute(cranePickup, delivery, "transfer", "north");
+  const toLane = createRectilinearRoute(toLanePoints);
+  const combinedPoints = [...toCrane.points, ...toLanePoints.slice(1)];
+  const combined = createRectilinearRoute(combinedPoints);
+  const material = new THREE.MeshStandardMaterial({
+    color: 0x66d8d0,
+    emissive: 0x2ca89a,
+    emissiveIntensity: 1.0,
+    transparent: true,
+    opacity: 0.72,
+    depthWrite: false,
+  });
+  routePreviewMesh = new THREE.Mesh(
+    new THREE.TubeGeometry(combined.route, 180, 0.08, 7, false),
+    material,
+  );
+  routePreviewMesh.position.y = 0.14;
+  routePreviewMesh.renderOrder = 1;
+  routePreviewMesh.name = "shortest-route-preview";
+  scene.add(routePreviewMesh);
+  return {
+    agv: best.agv,
+    toCraneLength: toCrane.length,
+    toLaneLength: toLane.length,
+    totalLength: toCrane.length + toLane.length,
+  };
+}
+
 function assignMission(containerId, craneId, lane) {
-  const agv = agvs.find((candidate) => !candidate.mission);
   const crane = cranes.find((candidate) => candidate.index === craneId && !candidate.busy);
+  const best = findBestAgvForCrane(crane);
+  const agv = best?.agv;
   if (!agv || !crane) return false;
+  clearRoutePreview();
   const id = `JOB-${String(nextJobNumber++).padStart(4, "0")}`;
   const laneX = laneCenters[lane];
   const reservedSlots = missions.filter((mission) => mission.lane === lane && !mission.containerPlaced).length;
@@ -1875,7 +2085,22 @@ function animate(timestamp) {
       }
     }
     missions.filter((mission) => !mission.done).forEach((mission) => updateMission(mission, scaledDelta));
+    harborRipples.forEach((ripple) => {
+      ripple.mesh.position.x = ripple.baseX + Math.sin(worldTime * 1.1 + ripple.phase) * 0.45;
+    });
+    const beaconPulse = 0.7 + 0.7 * Math.sin(worldTime * 3.2);
+    harborBeacons.forEach((beacon) => {
+      beacon.material.emissiveIntensity = beaconPulse;
+    });
+    yardCranes.forEach((yc) => {
+      yc.group.position.z = yc.baseZ + Math.sin(worldTime * yc.speed + yc.phase) * yc.range;
+      yc.trolley.position.x = Math.cos(worldTime * yc.speed * 1.4 + yc.phase) * (yc.span * 0.34);
+    });
   }
+  shedBayIndicators.forEach((led, idx) => {
+    const busy = Boolean(agvs[idx]?.mission);
+    led.material.color.setHex(busy ? 0xf0bf70 : 0x65d8b0);
+  });
   if (followedMission) {
     if (followedMission.done) {
       stopFollowingMission();
@@ -1918,14 +2143,6 @@ function animate(timestamp) {
     }
   });
   renderer.render(scene, camera);
-
-  if (worldTime - lastMoveUpdate > 11 && simulationRunning) {
-    lastMoveUpdate = worldTime;
-    const moves = document.getElementById("moves-value");
-    moves.textContent = (1284 + Math.floor(worldTime / 11)).toLocaleString("en-US");
-    const updated = document.getElementById("last-updated");
-    updated.textContent = "JUST NOW";
-  }
 }
 requestAnimationFrame(animate);
 
@@ -1959,19 +2176,28 @@ document.getElementById("layers-button").addEventListener("click", (event) => {
 });
 
 document.getElementById("focus-button").addEventListener("click", () => {
+  stopFollowingMission();
   camera.position.copy(cameraPositions.orbit);
   controls.target.set(0, 1.3, -1.7);
   controls.update();
+  renderOperationalUi();
 });
 
 document.querySelectorAll(".view-button").forEach((button) => {
   button.addEventListener("click", () => {
+    stopFollowingMission();
     document.querySelectorAll(".view-button").forEach((item) => item.classList.remove("active"));
     button.classList.add("active");
     camera.position.copy(cameraPositions[button.dataset.view]);
     controls.target.set(0, 1.3, -1.7);
     controls.update();
+    renderOperationalUi();
   });
+});
+
+document.getElementById("road-labels-button").addEventListener("click", (event) => {
+  const shown = containerRoot.classList.toggle("show-road-labels");
+  event.currentTarget.setAttribute("aria-pressed", String(shown));
 });
 
 document.getElementById("speed-button").addEventListener("click", (event) => {
@@ -1987,19 +2213,24 @@ document.getElementById("fullscreen-button").addEventListener("click", async () 
     else await document.getElementById("terminal-card").requestFullscreen();
   } catch (error) {
     console.error("Could not toggle terminal fullscreen.", error);
+  } finally {
+    window.setTimeout(updateSize, 100);
   }
 });
 
 document.getElementById("export-button").addEventListener("click", () => {
+  const craneSummary = cranes
+    .map((crane) => `${crane.group.name} ${crane.busy ? "Working" : "Ready"}`)
+    .join("; ");
   const report = [
     "NORTHSTAR TERMINAL — DAILY OPERATIONS SNAPSHOT",
     new Date().toLocaleString(),
     "",
     `Moves today: ${document.getElementById("moves-value").textContent}`,
     `Fleet utilization: ${document.getElementById("util-value").textContent}%`,
-    `Active equipment: ${document.getElementById("active-value").textContent}/14 units`,
+    `Active equipment: ${document.getElementById("active-value").textContent}/10 units`,
     "System health: Healthy",
-    "Crane status: STS-01 Active; STS-02 Active",
+    `Crane status: ${craneSummary}`,
     `AGV fleet: ${agvs.filter((agv) => agv.mission).length} working; ${agvs.filter((agv) => !agv.mission).length} ready in the shed`,
   ].join("\n");
   const link = document.createElement("a");
@@ -2010,17 +2241,16 @@ document.getElementById("export-button").addEventListener("click", () => {
 });
 
 document.getElementById("view-fleet-button").addEventListener("click", () => {
+  stopFollowingMission();
   const firstAgv = agvs.find((agv) => agv.mission) ?? agvs[0];
   const position = firstAgv.group.position.clone();
   controls.target.set(position.x, 0.5, position.z);
   camera.position.set(position.x + 23, 18, position.z + 30);
   controls.update();
+  renderOperationalUi();
   window.setTimeout(() => document.getElementById("fleet-panel").scrollIntoView({ behavior: "smooth", block: "nearest" }), 180);
 });
 
-document.getElementById("fullscreen-button").addEventListener("click", () => {
-  window.setTimeout(updateSize, 100);
-});
 document.addEventListener("fullscreenchange", updateSize);
 
 const clock = document.getElementById("clock");
@@ -2065,9 +2295,23 @@ function renderOperationalUi() {
   agvs.forEach((agv) => {
     const mission = agv.mission;
     const progress = mission ? Math.round(mission.progress * 100) : 0;
+    const isFollowed = Boolean(mission && followedMission === mission);
     const row = document.createElement("div");
-    row.className = `fleet-row${mission ? " is-active" : ""}`;
+    row.className = `fleet-row${mission ? " is-active" : ""}${isFollowed ? " is-followed" : ""}`;
     row.innerHTML = `<span class="fleet-vehicle-icon"><svg viewBox="0 0 20 20" fill="none"><path d="M3 13.5h14M4.5 13.5V8l2-2h7l2 2v5.5M7 6V4h6v2M5.5 15.5a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm9 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"/></svg></span><span class="fleet-vehicle-info"><strong>AGV-${String(agv.index).padStart(2, "0")}</strong><small>${mission ? mission.status : `Shed bay ${String(agv.index).padStart(2, "0")}`}</small></span><span class="fleet-task-info"><span>${mission ? `${mission.id} · ${mission.containerId}` : "Ready for dispatch"}</span><small>${mission ? `STS-0${mission.crane.index} → Lane ${String(mission.lane + 1).padStart(2, "0")}` : "Autonomous · battery 82%"}</small></span><span class="fleet-progress"><i style="--progress:${progress}%"></i>${mission ? `${progress}%` : "READY"}</span>`;
+    if (mission) {
+      row.title = isFollowed ? "Stop following this AGV" : `Follow ${agv.group.name}`;
+      row.addEventListener("click", () => {
+        if (followedMission === mission) {
+          stopFollowingMission();
+        } else {
+          followedMission = mission;
+          followDampingWasEnabled = controls.enableDamping;
+          controls.enableDamping = false;
+        }
+        renderOperationalUi();
+      });
+    }
     fleetList.appendChild(row);
   });
 
@@ -2134,18 +2378,29 @@ function renderOperationalUi() {
 }
 
 function refreshDispatchDialog() {
-  const readyAgv = agvs.find((agv) => !agv.mission);
+  const lane = Number(taskLaneSelect.value || (missions.length % laneCenters.length));
+  taskLaneSelect.value = String(lane);
+  const preview = updateRoutePreview(selectedCrane, lane);
+  const readyAgv = preview?.agv ?? agvs.find((agv) => !agv.mission);
   const confirmButton = document.getElementById("confirm-task");
   document.getElementById("next-agv-label").textContent = readyAgv
-    ? `${readyAgv.group.name} · Shed bay ${String(readyAgv.index).padStart(2, "0")}`
+    ? `${readyAgv.group.name} · Shed bay ${String(readyAgv.index).padStart(2, "0")}${preview ? ` · ${Math.round(preview.totalLength)}m shortest route` : ""}`
     : "No AGVs available";
   document.getElementById("task-container-label").textContent = selectedCrane?.containerId ?? "Select a crane container";
   document.getElementById("task-crane-label").textContent = selectedCrane?.group.name ?? "No crane selected";
   document.getElementById("dispatch-error").hidden = true;
-  taskLaneSelect.value = String(missions.length % laneCenters.length);
   renderOperationalUi();
   confirmButton.disabled = !selectedCrane || selectedCrane.busy || !readyAgv;
 }
+
+taskLaneSelect.addEventListener("change", () => {
+  if (!taskDialog.open || !selectedCrane) return;
+  const preview = updateRoutePreview(selectedCrane, Number(taskLaneSelect.value));
+  if (preview) {
+    document.getElementById("next-agv-label").textContent =
+      `${preview.agv.group.name} · Shed bay ${String(preview.agv.index).padStart(2, "0")} · ${Math.round(preview.totalLength)}m shortest route`;
+  }
+});
 
 function startContainerPick() {
   const hasAvailableCrane = cranes.some((crane) => !crane.busy && crane.sourceLoad.visible);
@@ -2192,6 +2447,7 @@ document.getElementById("close-task-dialog").addEventListener("click", () => tas
 document.getElementById("cancel-task").addEventListener("click", () => taskDialog.close());
 taskDialog.addEventListener("close", () => {
   selectedCrane = null;
+  clearRoutePreview();
   document.getElementById("dispatch-error").hidden = true;
   renderOperationalUi();
 });
